@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AP Microeconomics Practice Test – Semester Review</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2433;--mut:#667085;--acc:#2f5bd3;--ok:#1a8f4c;--bad:#c8372d;--line:#e3e1da}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:#1d2433;color:#fff;padding:18px 20px;position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:1.1rem;margin:0}
+header .meta{font-size:.9rem;opacity:.85}
+main{max-width:860px;margin:0 auto;padding:20px}
+.intro,.q,.result{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+.q h3{margin:0 0 4px;font-size:.8rem;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.q .stem{margin:6px 0 12px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer;transition:background .1s}
+.opt:hover{background:#f0f3fb}
+.opt input{margin-top:4px}
+.opt b{min-width:1.2em}
+.opt.sel{border-color:var(--acc);background:#eef2fd}
+.opt.right{border-color:var(--ok);background:#e8f6ee}
+.opt.wrong{border-color:var(--bad);background:#fcebea}
+.exp{display:none;margin-top:12px;padding:12px;border-left:4px solid var(--acc);background:#f4f6fb;border-radius:6px;font-size:.95rem}
+.graded .exp{display:block}
+svg{display:block;max-width:100%;height:auto;margin:6px auto 10px;background:#fff}
+table.data{border-collapse:collapse;margin:8px 0 12px;font-size:.93rem}
+table.data td,table.data th{border:1px solid #c9c6bc;padding:5px 10px;text-align:center}
+table.data th{background:#f1efe8}
+button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
+button.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.bar{height:8px;background:#e5e3dc;border-radius:4px;overflow:hidden;margin-top:4px}
+.bar span{display:block;height:100%;background:var(--acc)}
+.topicrow{margin:8px 0}
+.small{font-size:.88rem;color:var(--mut)}
+#timer{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:.75rem;background:#eef0f4;color:#475467;border-radius:20px;padding:1px 9px;margin-left:6px;text-transform:none;letter-spacing:0}
+.flagged{outline:2px dashed #e0a100}
+</style>
+</head>
+<body>
+<header>
+  <h1>AP Microeconomics Practice Test · McCoy P6 · Semester Review</h1>
+  <div class="meta"><span id="answered">0</span>/<span id="total"></span> answered · <span id="timer">00:00</span></div>
+</header>
+<main>
+  <div class="intro">
+    <p><b>Format:</b> AP-style multiple choice, 5 options each. The real AP exam gives about 70 minutes for 60 questions (~70 s per question), so aim to finish in about <b>60 minutes</b>. No calculator.</p>
+    <p class="small">Covers everything posted in Classroom so far: Ch. 1–2 basics (scarcity, PPC, comparative advantage), Ch. 3 supply &amp; demand, Ch. 18 elasticity, consumer/producer surplus, taxes &amp; trade, Ch. 19 utility maximization, Ch. 20 costs of production, Ch. 21 perfect competition, Ch. 22 monopoly, and oligopoly/game theory. Your answers are saved in this browser until you reset.</p>
+    <button class="sec" onclick="resetAll()">Reset test</button>
+  </div>
+  <div id="quiz"></div>
+  <div style="text-align:center;margin:20px 0 40px"><button id="submit" onclick="grade()">Submit &amp; see results</button></div>
+  <div id="result"></div>
+</main>
+<script>
+/* ---------- tiny graph builder ---------- */
+function plot(o){
+  const W=360,H=270,L=50,R=20,T=18,B=40;
+  const sx=x=>L+(x/o.xmax)*(W-L-R), sy=y=>H-B-(y/o.ymax)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" font-family="system-ui" font-size="11">`;
+  s+=`<line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="#000"/><line x1="${L}" y1="${H-B}" x2="${L}" y2="${T}" stroke="#000"/>`;
+  s+=`<text x="${W-R}" y="${H-B+28}" text-anchor="end">${o.xlabel}</text><text x="8" y="${T+4}">${o.ylabel}</text>`;
+  (o.xticks||[]).forEach(t=>s+=`<text x="${sx(t)}" y="${H-B+14}" text-anchor="middle">${t}</text>`);
+  (o.yticks||[]).forEach(t=>s+=`<text x="${L-6}" y="${sy(t)+4}" text-anchor="end">${typeof t==='number'?t:''}</text>`);
+  (o.ylabs||[]).forEach(t=>s+=`<text x="${L-6}" y="${sy(t[0])+4}" text-anchor="end">${t[1]}</text>`);
+  (o.xlabs||[]).forEach(t=>s+=`<text x="${sx(t[0])}" y="${H-B+14}" text-anchor="middle">${t[1]}</text>`);
+  (o.guides||[]).forEach(g=>s+=`<polyline points="${g.map(p=>sx(p[0])+','+sy(p[1])).join(' ')}" fill="none" stroke="#999" stroke-dasharray="3 3"/>`);
+  (o.lines||[]).forEach(l=>{
+    const pts=l.f?(()=>{const a=[];for(let x=l.from;x<=l.to+1e-9;x+=(l.to-l.from)/60){const y=l.f(x);if(y>=0&&y<=o.ymax)a.push([x,y])}return a})():l.pts;
+    s+=`<polyline points="${pts.map(p=>sx(p[0]).toFixed(1)+','+sy(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${l.c||'#2f5bd3'}" stroke-width="2" ${l.dash?'stroke-dasharray="6 4"':''}/>`;
+    const e=l.lab||pts[pts.length-1];s+=`<text x="${sx(e[0])+4}" y="${sy(e[1])-4}" fill="${l.c||'#2f5bd3'}" font-weight="600">${l.label}</text>`;
+  });
+  (o.dots||[]).forEach(d=>s+=`<circle cx="${sx(d[0])}" cy="${sy(d[1])}" r="4" fill="#1d2433"/><text x="${sx(d[0])+7}" y="${sy(d[1])-6}" font-weight="700">${d[2]}</text>`);
+  return s+'</svg>';
+}
+const ppc=plot({xmax:10,ymax:10,xlabel:'Robots',ylabel:'Wheat',
+  lines:[{f:x=>Math.sqrt(Math.max(0,81-x*x)),from:0,to:9,label:'PPC',lab:[6.4,6.6],c:'#1d2433'}],
+  dots:[[5,Math.sqrt(56),'W'],[3,4,'X'],[7,8,'Y'],[0,9,'Z']]});
+const sdTax=plot({xmax:10,ymax:12,xlabel:'Quantity',ylabel:'Price ($)',xticks:[1,2,3,4,5,6,7,8,9,10],yticks:[2,4,5,6,7,8,10],
+  lines:[{pts:[[0,10],[10,0]],label:'D',c:'#2f5bd3'},{pts:[[0,2],[8,10]],label:'S',c:'#c8372d'},{pts:[[0,4],[6,10]],label:'S + tax',c:'#c8372d',dash:1}],
+  guides:[[[0,6],[4,6],[4,0]],[[0,7],[3,7],[3,0]],[[0,5],[3,5]]]});
+const pcFirm=plot({xmax:80,ymax:16,xlabel:'Quantity',ylabel:'Price/Cost ($)',xticks:[40,50],yticks:[6,9,12],
+  lines:[{pts:[[0,12],[78,12]],label:'P = MR = AR',c:'#1d2433',lab:[56,12.6]},
+   {f:q=>8+0.4*(q-40),from:24,to:60,label:'MC',c:'#c8372d'},
+   {f:q=>8+(q-40)*(q-40)/100,from:12,to:72,label:'ATC',c:'#2f5bd3'},
+   {f:q=>5+(q-35)*(q-35)/225,from:5,to:72,label:'AVC',c:'#1a8f4c'}],
+  guides:[[[50,12],[50,0]],[[0,9],[50,9]],[[0,6],[50,6]]]});
+const mono=plot({xmax:20,ymax:22,xlabel:'Quantity',ylabel:'Price ($)',xticks:[6,10,12,20],yticks:[8,14,20],
+  lines:[{pts:[[0,20],[20,0]],label:'D',c:'#2f5bd3'},{pts:[[0,20],[10,0]],label:'MR',c:'#1a8f4c'},{pts:[[0,8],[19,8]],label:'MC = ATC',c:'#c8372d',lab:[14,8.4]}],
+  guides:[[[6,8],[6,14],[0,14]],[[12,8],[12,0]]]});
+const payoff=`<table class="data"><tr><th></th><th>Firm B: High price</th><th>Firm B: Low price</th></tr>
+<tr><th>Firm A: High price</th><td>$50, $50</td><td>$20, $70</td></tr>
+<tr><th>Firm A: Low price</th><td>$70, $20</td><td>$30, $30</td></tr></table><p class="small">Payoffs are (Firm A, Firm B) daily profit.</p>`;
+
+/* ---------- questions ---------- */
+const T={b:'Basics, PPC & comparative advantage',sd:'Supply & demand',el:'Elasticity',ws:'Surplus, taxes & trade',u:'Utility maximization',c:'Costs of production',pc:'Perfect competition',m:'Monopoly',o:'Oligopoly & game theory'};
+const Q=[
+/* Basics */
+{t:'b',q:'Maya can work a 3-hour shift at $15 per hour, or she can spend those 3 hours at a concert. The concert ticket costs $40. What is Maya\'s opportunity cost of attending the concert?',o:['$40','$45','$85','$60','$0, because she enjoys the concert'],a:2,e:'Opportunity cost includes explicit costs ($40 ticket) plus the value of the next-best alternative forgone ($15 × 3 = $45 of wages). $40 + $45 = $85.'},
+{t:'b',q:'Use the production possibilities curve below for a country producing robots and wheat.',g:'ppc',q2:'Which of the following statements is correct?',o:['Point Y can be reached if the country uses all its resources efficiently.','Point X represents unemployed or underutilized resources.','Moving from W to Z has no opportunity cost.','Point Z is inefficient because no robots are produced.','Point W is preferred by society to Point Z.'],a:1,e:'Points inside the PPC (X) mean resources are unemployed or used inefficiently. Y is outside the curve (unattainable with current resources). Z is on the curve, so it is efficient. Moving along the curve always has an opportunity cost, and the PPC alone cannot tell us which efficient point society prefers.'},
+{t:'b',q:'A production possibilities curve that is bowed outward (concave to the origin) illustrates which of the following?',o:['Constant opportunity costs','Decreasing opportunity costs','Increasing opportunity costs because resources are not equally well suited to producing both goods','Economic growth','Unemployment of resources'],a:2,e:'A bowed-out PPC shows increasing opportunity cost: as more of one good is made, resources less suited to it must be shifted over, so more of the other good is given up for each extra unit.'},
+{t:'b',q:'The table shows the maximum output per worker per day in two countries (an output problem).',h:'<table class="data"><tr><th></th><th>Wheat</th><th>Cloth</th></tr><tr><th>Country X</th><td>20</td><td>10</td></tr><tr><th>Country Y</th><td>12</td><td>4</td></tr></table>',q2:'Which of the following is true?',o:['Country Y has an absolute advantage in wheat.','Country X has a comparative advantage in both goods.','Country X has an absolute advantage in both goods and a comparative advantage in cloth.','Country Y has a comparative advantage in cloth.','Neither country gains from trade because X is better at everything.'],a:2,e:'X produces more of both, so it has absolute advantage in both. Opportunity cost of 1 cloth: X gives up 20/10 = 2 wheat; Y gives up 12/4 = 3 wheat. X has the lower OC of cloth (comparative advantage in cloth); Y has comparative advantage in wheat (1 wheat costs Y 1/3 cloth vs. 1/2 cloth for X). Trade benefits both.'},
+{t:'b',q:'Using the data in the previous question (X: 20 wheat or 10 cloth; Y: 12 wheat or 4 cloth), which terms of trade would benefit BOTH countries?',o:['1 cloth for 1.5 wheat','1 cloth for 2.5 wheat','1 cloth for 3.5 wheat','1 cloth for 4 wheat','1 cloth for 1 wheat'],a:1,e:'Mutually beneficial terms must lie between the two countries\' opportunity costs: between 2 and 3 wheat per cloth. Only 2.5 wheat falls in that range.'},
+{t:'b',q:'Ana needs 2 hours to make a shirt and 4 hours to make a pizza. Ben needs 3 hours to make a shirt and 3 hours to make a pizza (an input problem). According to comparative advantage,',o:['Ana should make both goods because she is faster at shirts.','Ana should specialize in shirts and Ben in pizza.','Ben should specialize in shirts and Ana in pizza.','Ben has a comparative advantage in both goods.','There is no basis for trade because their total hours are the same.'],a:1,e:'Opportunity cost of 1 shirt: Ana = 2/4 = 0.5 pizza; Ben = 3/3 = 1 pizza. Ana has the lower OC of shirts. OC of 1 pizza: Ana = 2 shirts, Ben = 1 shirt, so Ben has the comparative advantage in pizza. (With input data, fewer hours = absolute advantage.)'},
+/* S&D */
+{t:'sd',q:'Coffee and tea are substitutes. If a frost destroys much of the coffee crop, what happens in the market for tea?',o:['Demand for tea decreases; price and quantity fall.','Supply of tea increases; price falls and quantity rises.','Demand for tea increases; price and quantity rise.','Quantity demanded of tea increases, but demand does not change.','Supply of tea decreases; price rises and quantity falls.'],a:2,e:'The frost lowers coffee supply and raises coffee\'s price. Consumers switch to the substitute, so demand for tea shifts right: equilibrium price and quantity of tea both rise.'},
+{t:'sd',q:'In the market for laptops, supply increases while demand decreases at the same time. What happens to equilibrium price and quantity?',o:['Price rises; quantity is indeterminate.','Price falls; quantity is indeterminate.','Price is indeterminate; quantity rises.','Price is indeterminate; quantity falls.','Both price and quantity fall.'],a:1,e:'Supply right pushes price down and quantity up; demand left pushes price down and quantity down. Both lower price, so price definitely falls. Their effects on quantity conflict, so quantity is indeterminate.'},
+{t:'sd',q:'Which of the following causes a movement along the demand curve for pizza rather than a shift of the curve?',o:['An increase in consumer income','A decrease in the price of pizza','A decrease in the price of soda, a complement','An increase in the number of college students in town','A news report that pizza prices will rise next month'],a:1,e:'A change in the good\'s own price changes quantity demanded (a movement along the curve). All the others are determinants of demand that shift the whole curve.'},
+{t:'sd',q:'Instant ramen is an inferior good. If consumer incomes rise, what happens in the ramen market, all else equal?',o:['Demand increases; equilibrium price rises.','Demand decreases; equilibrium price and quantity fall.','Supply decreases; equilibrium price rises.','Quantity demanded increases along the demand curve.','Nothing, because income only affects normal goods.'],a:1,e:'For an inferior good, demand moves in the opposite direction to income. Higher income shifts demand left, so equilibrium price and quantity fall.'},
+{t:'sd',q:'The equilibrium monthly rent for apartments in a city is $1,500. The city imposes rent control at $1,200. Which outcome is most likely?',o:['A surplus of apartments','A shortage of apartments','No effect, because the ceiling is below equilibrium','An increase in the quantity of apartments supplied','The demand curve shifts left'],a:1,e:'A price ceiling set below equilibrium is binding. Quantity demanded rises and quantity supplied falls, creating a shortage (plus deadweight loss).'},
+/* Elasticity */
+{t:'el',q:'When the price of a sandwich rises from $4 to $6, quantity demanded falls from 120 to 80. Using the midpoint method, demand in this price range is',o:['perfectly inelastic, and total revenue rises','relatively inelastic (0.5), and total revenue rises','unit elastic (1.0), and total revenue is unchanged','relatively elastic (2.0), and total revenue falls','perfectly elastic, and total revenue falls to zero'],a:2,e:'%ΔQ = (80−120)/100 = −40%. %ΔP = (6−4)/5 = 40%. |Ed| = 40/40 = 1, unit elastic. Check: TR = $4×120 = $480 and $6×80 = $480, so TR is unchanged.'},
+{t:'el',q:'A theme park raises its ticket price and finds that its total revenue falls. This tells us demand for tickets in that price range is',o:['perfectly inelastic','relatively inelastic','unit elastic','relatively elastic','an inferior good'],a:3,e:'Total revenue test: if price and TR move in opposite directions, demand is elastic (the % drop in quantity is larger than the % rise in price).'},
+{t:'el',q:'Demand for which of the following is likely to be the MOST price inelastic?',o:['A particular brand of bottled water','Insulin for a diabetic patient','Restaurant meals','A luxury vacation cruise','Gasoline from one specific gas station'],a:1,e:'Insulin is a necessity with no close substitutes and a small time horizon to adjust, so demand is very inelastic. Specific brands/stations have many substitutes, and luxuries are elastic.'},
+{t:'el',q:'The cross-price elasticity of demand between printers and ink cartridges is −0.8. This means the two goods are',o:['substitutes','complements','unrelated goods','normal goods','inferior goods'],a:1,e:'A negative cross-price elasticity means a price increase for one good lowers demand for the other: complements. (Positive = substitutes; income elasticity, not cross-price, decides normal vs. inferior.)'},
+{t:'el',q:'If the income elasticity of demand for bread is +0.4, bread is',o:['an inferior good','a normal good and a necessity','a normal good and a luxury','a good with elastic demand','a complement of income'],a:1,e:'Income elasticity > 0 means normal good; between 0 and 1 means a necessity (demand grows less than proportionally with income). Greater than 1 would be a luxury; negative would be inferior.'},
+/* Surplus, taxes, trade */
+{t:'ws',q:'Use the graph below of a competitive market (solid lines D and S; ignore the dashed line for now).',g:'sdTax',q2:'At the free-market equilibrium, consumer surplus equals',o:['$4','$8','$12','$16','$32'],a:1,e:'Equilibrium is P = $6, Q = 4. Consumer surplus is the triangle between demand (intercept $10) and price: ½ × 4 × ($10 − $6) = $8.'},
+{t:'ws',q:'Refer to the same graph. The government places a $2 per-unit tax on sellers, shifting supply to "S + tax". Which of the following is correct after the tax?',g:'sdTax',o:['Buyers pay $8, sellers keep $6, and tax revenue is $8.','Buyers pay $7, sellers keep $5, and tax revenue is $6.','Buyers pay $6, sellers keep $4, and tax revenue is $8.','Buyers pay $7, sellers keep $7, and tax revenue is $0.','Buyers pay $5, sellers keep $7, and tax revenue is $6.'],a:1,e:'New equilibrium is where D meets S + tax: Q = 3, price buyers pay = $7. Sellers keep $7 − $2 = $5. Tax revenue = $2 × 3 = $6. Buyers bear $1 and sellers $1 of the tax.'},
+{t:'ws',q:'Refer to the same graph and $2 tax. What is the deadweight loss caused by the tax?',g:'sdTax',o:['$0.50','$1','$2','$6','$8'],a:1,e:'DWL is the triangle between the old and new quantities: ½ × (4 − 3) × ($7 − $5) = $1.'},
+{t:'ws',q:'An excise tax is placed on a good whose demand is much more inelastic than its supply. Which statement is correct?',o:['Sellers bear most of the tax burden.','Buyers bear most of the tax burden.','The burden is split evenly regardless of elasticity.','Whoever the law requires to pay the tax bears all of it.','There is no deadweight loss.'],a:1,e:'The tax burden falls more heavily on the side of the market that is less elastic (less able to escape the tax). Inelastic demand → buyers bear most of it. Who legally pays does not matter.'},
+{t:'ws',q:'A country that has been closed to trade opens its market for steel. The world price of steel is below the domestic equilibrium price. Compared to no trade, which is true?',o:['The country exports steel, and producer surplus rises.','The country imports steel; consumer surplus rises, producer surplus falls, and total surplus rises.','The country imports steel; consumer surplus falls and producer surplus rises.','Domestic quantity supplied increases.','Total surplus falls because domestic producers lose.'],a:1,e:'At a world price below domestic equilibrium, domestic Qd > Qs and the difference is imported. Consumers gain more surplus than producers lose, so total surplus rises.'},
+{t:'ws',q:'Starting from free trade at the world price, the government imposes a tariff on steel imports. Which of the following results?',o:['Domestic price falls and imports rise.','Consumer surplus increases and producer surplus decreases.','Domestic producer surplus increases, consumer surplus decreases, and deadweight loss is created.','Total surplus increases because of tariff revenue.','Domestic quantity demanded increases.'],a:2,e:'A tariff raises the domestic price: domestic producers sell more (PS up), consumers buy less at a higher price (CS down), imports fall, the government collects revenue, and two DWL triangles appear.'},
+/* Utility */
+{t:'u',q:'Jordan has $7 to spend on X (price $2) and Y (price $1). Note that X is shown as TOTAL utility and Y as MARGINAL utility.',h:'<table class="data"><tr><th>Units</th><th>Total utility of X</th><th>Marginal utility of Y</th></tr><tr><td>1</td><td>20</td><td>12</td></tr><tr><td>2</td><td>36</td><td>10</td></tr><tr><td>3</td><td>48</td><td>8</td></tr><tr><td>4</td><td>56</td><td>4</td></tr></table>',q2:'Which combination maximizes Jordan\'s utility?',o:['1 X and 5 Y','2 X and 3 Y','3 X and 1 Y','1 X and 4 Y','3 X and 0 Y'],a:1,e:'Convert X to marginal utility: 20, 16, 12, 8, so MU/P for X = 10, 8, 6, 4. MU/P for Y = 12, 10, 8, 4. Buy the highest MU/P until money runs out: Y1(12), X1(10), Y2(10), X2(8), Y3(8) = $2+$2+$1+$1+$1 = $7. The last dollar on each good gives 8 utils: 2 X and 3 Y.'},
+{t:'u',q:'A consumer is spending all of her income, and for the last units bought MUx/Px = 6 and MUy/Py = 10. To increase total utility she should',o:['buy more X and less Y','buy more Y and less X','keep the current bundle, since she spends all her income','buy more of both goods','buy less of both goods'],a:1,e:'The last dollar spent on Y gives more utility than the last dollar spent on X. Shifting dollars from X to Y raises total utility until MU/P is equal across goods.'},
+{t:'u',q:'When a consumer\'s total utility from a good is at its maximum, marginal utility is',o:['at its maximum','equal to total utility','equal to zero','equal to price','increasing'],a:2,e:'Total utility peaks where the next unit adds nothing, i.e., where marginal utility = 0. Past that point MU is negative and TU falls.'},
+{t:'u',q:'The price of a normal good falls. Which best describes the substitution and income effects?',o:['Both effects increase the quantity demanded.','The substitution effect increases quantity demanded; the income effect decreases it.','The substitution effect decreases quantity demanded; the income effect increases it.','Both effects decrease the quantity demanded.','Neither effect changes quantity demanded because demand is fixed.'],a:0,e:'A lower price makes the good cheaper relative to others (substitution effect: buy more) and raises real income (for a normal good, income effect: buy more). Together they explain the downward-sloping demand curve.'},
+/* Costs */
+{t:'c',q:'A bakery\'s short-run production data are shown below.',h:'<table class="data"><tr><th>Workers</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr><tr><th>Total output</th><td>0</td><td>10</td><td>25</td><td>35</td><td>40</td><td>42</td></tr></table>',q2:'Diminishing marginal returns begin with the hiring of which worker?',o:['The first','The second','The third','The fourth','The fifth'],a:2,e:'Marginal product: 10, 15, 10, 5, 2. MP rises through the 2nd worker and starts falling with the 3rd. (MP is still positive, so total output keeps rising.)'},
+{t:'c',q:'Use the total cost schedule below.',h:'<table class="data"><tr><th>Output</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr><tr><th>Total cost ($)</th><td>50</td><td>80</td><td>100</td><td>115</td><td>140</td><td>175</td></tr></table>',q2:'What is average variable cost when output is 4 units?',o:['$22.50','$25','$35','$12.50','$140'],a:0,e:'Fixed cost = TC at Q = 0 = $50. TVC at Q = 4 = $140 − $50 = $90. AVC = $90 / 4 = $22.50. ($25 is the MC of the 4th unit; $35 is ATC.)'},
+{t:'c',q:'Using the same schedule, the marginal cost of the 3rd unit and the output where marginal cost is at its minimum are',o:['$15 and 3 units','$20 and 2 units','$38.33 and 3 units','$15 and 5 units','$25 and 4 units'],a:0,e:'MC = ΔTC: 30, 20, 15, 25, 35. MC of the 3rd unit is $115 − $100 = $15, which is also the lowest MC, at 3 units.'},
+{t:'c',q:'Which of the following is always true of short-run cost curves?',o:['MC intersects ATC and AVC at their minimum points.','AFC is U-shaped.','ATC reaches its minimum at a lower output than AVC.','MC is minimized where ATC is minimized.','The gap between ATC and AVC grows as output rises.'],a:0,e:'Whenever MC is below an average it pulls the average down; above, it pulls it up, so MC crosses AVC and ATC at their minimums. AFC falls continuously, so the ATC–AVC gap (= AFC) narrows, and ATC\'s minimum comes at a larger output than AVC\'s.'},
+{t:'c',q:'A restaurant\'s monthly rent increases. In the short run, which of its cost curves shift?',o:['MC and AVC only','ATC and AFC only','MC, ATC and AVC','AVC and AFC only','All cost curves including MC'],a:1,e:'Rent is a fixed cost. It raises AFC and therefore ATC, but does not change variable cost, so AVC and MC are unaffected.'},
+{t:'c',q:'The downward-sloping portion of a firm\'s long-run average total cost curve is explained by',o:['diminishing marginal returns','economies of scale','diseconomies of scale','constant returns to scale','rising fixed costs'],a:1,e:'In the long run all inputs are variable. LRATC falls as the firm grows when there are economies of scale (specialization, bulk buying, spreading large capital). Diminishing returns are a short-run concept.'},
+{t:'c',q:'Lena quits a $60,000 job to open a shop. In its first year the shop has revenue of $200,000 and explicit costs of $150,000. Her accounting profit and economic profit are',o:['$50,000 and $50,000','$50,000 and −$10,000','$110,000 and $50,000','−$10,000 and $50,000','$200,000 and $140,000'],a:1,e:'Accounting profit = revenue − explicit costs = $50,000. Economic profit also subtracts implicit costs (her forgone $60,000 salary): $50,000 − $60,000 = −$10,000, an economic loss.'},
+/* Perfect competition */
+{t:'pc',q:'The graph shows a perfectly competitive firm. At the profit-maximizing output of 50 units, ATC = $9 and AVC = $6.',g:'pcFirm',q2:'The firm\'s short-run economic profit is',o:['$600','$300','$150','$0','−$150 (a loss)'],a:2,e:'The firm produces where MR = MC: P = $12 at Q = 50. Profit = (P − ATC) × Q = ($12 − $9) × 50 = $150.'},
+{t:'pc',q:'If the firm in the previous graph is typical of its industry, what will happen in the long run?',o:['Firms exit, market supply falls, and price rises.','Firms enter, market supply rises, and price falls until P = minimum ATC.','The firm raises price above $12 to keep its profit.','Market demand falls until profit is zero.','Nothing, because economic profit persists in perfect competition.'],a:1,e:'Positive economic profit attracts entry (no barriers). Market supply shifts right, the market price falls, and each firm\'s demand (MR) line drops until P = MR = MC = minimum ATC and economic profit = 0.'},
+{t:'pc',q:'A perfectly competitive firm faces a market price of $5. Its minimum AVC is $6 and its minimum ATC is $9. In the short run the firm should',o:['produce where P = MC, because it covers some fixed cost','shut down, and its loss equals its total fixed cost','raise its price to $9','produce where ATC is minimized','exit immediately and earn zero loss'],a:1,e:'Shutdown rule: if P < minimum AVC, the firm cannot even cover variable costs, so it shuts down and loses only its fixed cost (a smaller loss than producing).'},
+{t:'pc',q:'A perfectly competitive firm\'s short-run supply curve is',o:['its entire MC curve','its MC curve above minimum AVC','its MC curve above minimum ATC','its ATC curve above minimum AVC','the horizontal market price line'],a:1,e:'The firm produces where P = MC as long as P ≥ minimum AVC, so the portion of MC above AVC\'s minimum shows quantity supplied at each price.'},
+{t:'pc',q:'In long-run equilibrium, a perfectly competitive firm is',o:['allocatively efficient only','productively efficient only','both allocatively (P = MC) and productively (P = min ATC) efficient','neither allocatively nor productively efficient','earning positive economic profit'],a:2,e:'In LR equilibrium P = MC (allocative efficiency) and P = minimum ATC (productive efficiency), with zero economic profit.'},
+{t:'pc',q:'In a constant-cost perfectly competitive industry in long-run equilibrium, market demand permanently increases. After all long-run adjustments,',o:['price is higher and there are more firms','price is the same as before and there are more firms','price is lower and there are fewer firms','price is higher and there are the same number of firms','price and the number of firms are unchanged'],a:1,e:'Higher demand raises price and creates short-run profit; firms enter until price returns to minimum ATC. With constant costs, the long-run supply curve is horizontal, so price is back where it started but more firms produce a larger output.'},
+{t:'pc',q:'The government imposes a one-time lump-sum license fee on every firm in a perfectly competitive industry. In the short run, a typical firm\'s',o:['MC shifts up and output falls','ATC shifts up, but MC and output are unchanged','AVC and MC both shift up','price rises by the amount of the fee','output rises to spread the fee'],a:1,e:'A lump-sum fee is a fixed cost: it shifts AFC and ATC up but not MC or AVC. Since P and MC are unchanged, the profit-maximizing output does not change in the short run; profit falls.'},
+/* Monopoly */
+{t:'m',q:'The graph shows an unregulated monopolist with constant marginal cost and average total cost of $8.',g:'mono',q2:'What is the monopolist\'s maximum economic profit?',o:['$36','$48','$72','$84','$18'],a:0,e:'Set MR = MC: Q = 6. Read price up to demand: P = $14. Profit = (P − ATC) × Q = ($14 − $8) × 6 = $36.'},
+{t:'m',q:'Refer to the same monopoly graph. Compared to the allocatively efficient outcome, the deadweight loss from monopoly is',o:['$6','$12','$18','$36','$72'],a:2,e:'Allocative efficiency is where P = MC on demand: Q = 12, P = $8. DWL = ½ × (12 − 6) × ($14 − $8) = $18.'},
+{t:'m',q:'A profit-maximizing monopolist will always produce in the range where demand is',o:['perfectly inelastic','relatively inelastic','unit elastic','relatively elastic','perfectly elastic'],a:3,e:'MR is positive only in the elastic range of a linear demand curve. Since MC > 0 and the monopolist sets MR = MC, it always operates where demand is elastic.'},
+{t:'m',q:'If a monopolist can engage in perfect (first-degree) price discrimination, then compared with a single-price monopolist',o:['output falls and consumer surplus rises','output rises to the allocatively efficient level and consumer surplus becomes zero','output and price are unchanged','deadweight loss increases','the monopolist earns zero economic profit'],a:1,e:'Charging each buyer their maximum willingness to pay makes MR = demand, so the firm produces where D = MC (allocatively efficient, no DWL). The firm captures all surplus, so consumer surplus = 0.'},
+{t:'m',q:'A regulatory agency forces a natural monopoly to charge the socially optimal price, where price equals marginal cost. The most likely result is that the firm',o:['earns large economic profits','earns a normal profit','suffers an economic loss and needs a subsidy to stay in business','produces less than the unregulated monopolist','creates more deadweight loss'],a:2,e:'For a natural monopoly ATC is falling where demand crosses MC, so MC < ATC there. Charging P = MC means P < ATC: a loss. The "fair-return" price (P = ATC) avoids this but leaves some DWL.'},
+{t:'m',q:'The government imposes a lump-sum tax on a profitable monopolist. What happens to the monopolist\'s price and output?',o:['Price rises and output falls.','Price falls and output rises.','Price and output are unchanged; profit falls.','Price rises and output is unchanged.','The monopolist shuts down immediately.'],a:2,e:'A lump-sum tax is a fixed cost: it does not change MR or MC, so the profit-maximizing Q and P stay the same. Only profit falls. (A per-unit tax would shift MC up, raising P and lowering Q.)'},
+{t:'m',q:'Which of the following is a characteristic of monopoly but NOT of perfect competition in long-run equilibrium?',o:['P = MC','Firms produce where MR = MC','Price is greater than marginal cost','Zero economic profit','Firms are price takers'],a:2,e:'Both market structures maximize profit at MR = MC. But a monopolist\'s MR lies below demand, so P > MC (allocative inefficiency). Perfect competition has P = MC, zero LR profit, and price-taking firms.'},
+/* Oligopoly */
+{t:'o',q:'Two firms choose prices at the same time. Use the payoff matrix.',h:payoff,q2:'Which statement is true about Firm A?',o:['Firm A\'s dominant strategy is High price.','Firm A\'s dominant strategy is Low price.','Firm A has no dominant strategy.','Firm A\'s best response is always to copy Firm B.','Firm A earns the most when both choose Low.'],a:1,e:'If B chooses High, A compares $50 (High) vs $70 (Low) → Low. If B chooses Low, A compares $20 vs $30 → Low. Low is better no matter what B does, so Low is A\'s dominant strategy.'},
+{t:'o',q:'Using the same payoff matrix, what is the Nash equilibrium?',h:payoff,o:['A High, B High','A High, B Low','A Low, B High','A Low, B Low','There is no Nash equilibrium.'],a:3,e:'Low is a dominant strategy for both firms (the matrix is symmetric), so the Nash equilibrium is (Low, Low) with $30 each, even though (High, High) would give each $50: a prisoner\'s dilemma.'},
+{t:'o',q:'Using the same matrix, suppose the firms agree to both charge the High price. Why is this agreement likely to break down?',h:payoff,o:['Each firm can raise its profit from $50 to $70 by secretly cutting its price.','Both firms would earn more by choosing Low.','Collusion lowers both firms\' profits.','Firm B has no incentive to cheat but Firm A does.','Demand is perfectly elastic in oligopoly.'],a:0,e:'Given the other firm charges High, each firm gains by cheating ($70 > $50). That incentive to cheat makes cartels and collusive agreements unstable without enforcement.'},
+{t:'o',q:'Which feature most clearly distinguishes oligopoly from the other market structures?',o:['Firms sell identical products.','There are no barriers to entry.','Firms are mutually interdependent, so each must consider rivals\' reactions.','Each firm is a price taker.','There is only one seller.'],a:2,e:'With a few large firms, each firm\'s best decision depends on what its rivals do (strategic interdependence), which is why game theory is used to analyze oligopoly.'}
+];
+const G={ppc,sdTax,pcFirm,mono};
+/* spread correct answers across A-E with a fixed seeded shuffle */
+(function(){let seed=20261217;const r=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+Q.forEach(x=>{const idx=[0,1,2,3,4];for(let i=4;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+x.o=idx.map(k=>x.o[k]);x.a=idx.indexOf(x.a)})})();
+const L='ABCDE';
+let ans=JSON.parse(localStorage.getItem('apmicro_ans')||'{}');
+let start=+localStorage.getItem('apmicro_start')||Date.now();localStorage.setItem('apmicro_start',start);
+let graded=localStorage.getItem('apmicro_graded')==='1';
+document.getElementById('total').textContent=Q.length;
+function render(){
+  document.getElementById('quiz').innerHTML=Q.map((x,i)=>`<div class="q ${graded?'graded':''}" id="q${i}">
+  <h3>Question ${i+1}<span class="tag">${T[x.t]}</span></h3>
+  <div class="stem">${x.q}</div>${x.h||''}${x.g?G[x.g]:''}${x.q2?`<div class="stem">${x.q2}</div>`:''}
+  ${x.o.map((op,j)=>{let c=ans[i]===j?'sel':'';if(graded){if(j===x.a)c='right';else if(ans[i]===j)c='wrong'}
+   return `<label class="opt ${c}"><input type="radio" name="q${i}" ${ans[i]===j?'checked':''} ${graded?'disabled':''} onchange="pick(${i},${j})"><b>(${L[j]})</b><span>${op}</span></label>`}).join('')}
+  <div class="exp"><b>Answer: (${L[x.a]})</b> ${x.e}</div></div>`).join('');
+  document.getElementById('answered').textContent=Object.keys(ans).length;
+  document.getElementById('submit').style.display=graded?'none':'';
+}
+function pick(i,j){ans[i]=j;localStorage.setItem('apmicro_ans',JSON.stringify(ans));
+  document.querySelectorAll(`#q${i} .opt`).forEach((e,k)=>e.classList.toggle('sel',k===j));
+  document.getElementById('answered').textContent=Object.keys(ans).length;}
+function grade(){
+  const left=Q.length-Object.keys(ans).length;
+  if(left&&!confirm(`You have ${left} unanswered question(s). Submit anyway?`))return;
+  graded=true;localStorage.setItem('apmicro_graded','1');localStorage.setItem('apmicro_end',Date.now());render();showResult();
+  document.getElementById('result').scrollIntoView({behavior:'smooth'});
+}
+function showResult(){
+  if(!graded){document.getElementById('result').innerHTML='';return}
+  let score=0,by={};Q.forEach((x,i)=>{by[x.t]=by[x.t]||[0,0];by[x.t][1]++;if(ans[i]===x.a){score++;by[x.t][0]++}});
+  const pct=Math.round(score/Q.length*100);
+  const est=pct>=72?5:pct>=58?4:pct>=45?3:pct>=33?2:1;
+  const mins=Math.round(((+localStorage.getItem('apmicro_end'))-start)/60000);
+  document.getElementById('result').innerHTML=`<div class="result"><h2>Score: ${score} / ${Q.length} (${pct}%)</h2>
+  <p class="small">Time: about ${mins} min. Rough MCQ-only AP estimate: ${est} (unofficial; the real exam also has FRQs). Explanations now show under every question; wrong picks are red, correct answers green.</p>
+  ${Object.keys(T).map(k=>{const[a,b]=by[k];return `<div class="topicrow">${T[k]}: <b>${a}/${b}</b><div class="bar"><span style="width:${a/b*100}%"></span></div></div>`}).join('')}
+  <p style="margin-top:16px"><button class="sec" onclick="resetAll()">Retake (clear answers)</button></p></div>`;
+}
+function resetAll(){if(!confirm('Clear all answers and restart the timer?'))return;
+  ans={};graded=false;start=Date.now();['apmicro_ans','apmicro_graded','apmicro_end'].forEach(k=>localStorage.removeItem(k));localStorage.setItem('apmicro_start',start);render();showResult();scrollTo(0,0)}
+setInterval(()=>{const end=graded?+localStorage.getItem('apmicro_end'):Date.now();const s=Math.floor((end-start)/1000);
+  document.getElementById('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
+render();showResult();
+</script>
+</body>
+</html>
